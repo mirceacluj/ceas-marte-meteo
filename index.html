@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centrul de Control Marțian - Ceas & Meteo</title>
+    <style>
+        body {
+            background-color: #0d0d11 !important;
+            color: #ffffff !important;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            color: #ffcc00 !important;
+            font-size: 24px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        #my-title {
+            color: #ffaa00 !important;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 25px;
+        }
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            background: #16161f !important;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .locatie {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 8px;
+            background: #1e1e2a !important;
+            border-left: 5px solid var(--border-color, #333) !important;
+        }
+        .nume-marte {
+            font-weight: bold;
+            font-size: 17px;
+            margin-bottom: 3px;
+        }
+        .misiune-info {
+            font-weight: normal;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .analogie-terra {
+            font-size: 13px;
+            color: #bbbbbb !important;
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+        .timp-box {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            font-size: 15px;
+            border-top: 1px solid #2a2a3a;
+            padding-top: 8px;
+        }
+        .timp-marte { 
+            font-weight: bold; 
+            color: #ffffff !important;
+        }
+        .timp-terra { 
+            color: #cccccc !important; 
+        }
+        .meteo-box {
+            margin-top: 7px;
+            font-size: 13.5px;
+            color: #e0e0e0 !important;
+            background: #14141d;
+            padding: 5px 12px;
+            border-radius: 6px;
+            width: 92%;
+        }
+        .temp-val {
+            font-weight: bold;
+            color: #66d9ff;
+        }
+        .temp-sursa {
+            color: #9e9eb3;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Centrul de Control Interplanetar</h1>
+    <div id="my-title">Se încarcă anul marțian...</div>
+
+    <div class="container" id="panou-ceasuri"></div>
+
+    <script>
+        // Configurația locațiilor - MARTE versus TERRA + date termice locale (tMin noaptea, tMax ziua)
+        const LOCATII = [
+            {
+                "nume": "Greenwich Martian (MTC)",
+                "misiune": "(Meridianul 0 / Fără misiune la sol)",
+                "analogie": "Londra Terestră / Meridianul 0",
+                "lungime": 0.0, "decalaj": 0, "culoare": "#00f2fe",
+                "tMin": -78, "tMax": -15, "sursa": "Model termic global"
+            },
+            {
+                "nume": "Craterul Iazu (Românesc)",
+                "misiune": "(Zona Meridiani Planum / Rover Opportunity în apropiere)",
+                "analogie": "București / Ora de Vară",
+                "lungime": 354.8, "decalaj": 3, "culoare": "#ffcc33",
+                "tMin": -76, "tMax": -10, "sursa": "Model Meridiani Planum"
+            },
+            {
+                "nume": "Craterul Jezero",
+                "misiune": "(Rover Perseverance & elicopterul Ingenuity)",
+                "analogie": "Delta Perseverance / Bosnia & Deltă antică",
+                "lungime": 77.5, "decalaj": 2, "culoare": "#33cc33",
+                "tMin": -82, "tMax": -14, "sursa": "Stația MEDA - Perseverance"
+            },
+            {
+                "nume": "Valea Marineris",
+                "misiune": "(Doar orbitere / Fără lander la sol)",
+                "analogie": "Canionul Ecuatorial / Marele Canion SUA",
+                "lungime": 302.5, "decalaj": 3, "culoare": "#ff6699",
+                "tMin": -75, "tMax": -5, "sursa": "Estimare de pe orbită"
+            },
+            {
+                "nume": "Bazinul Utopia Planitia",
+                "misiune": "(Roverul Zhurong & landerul Viking 2)",
+                "analogie": "Zhurong / Siberia Înghețată",
+                "lungime": 117.5, "decalaj": 7, "culoare": "#00e6e6",
+                "tMin": -92, "tMax": -28, "sursa": "Model latitudine nordică"
+            },
+            {
+                "nume": "Craterul Hellas Planitia",
+                "misiune": "(Doar orbitere / Cel mai adânc bazin)",
+                "analogie": "Adâncul Planetei / Marea Moartă depresiune",
+                "lungime": 70.0, "decalaj": 5.5, "culoare": "#00e6e6",
+                "tMin": -95, "tMax": -22, "sursa": "Estimare de pe orbită"
+            },
+            {
+                "nume": "Craterul Gale",
+                "misiune": "(Roverul Curiosity activ)",
+                "analogie": "Baza Curiosity / Australia - Sydney",
+                "lungime": 137.4, "decalaj": 10, "culoare": "#ff9933",
+                "tMin": -78, "tMax": -8, "sursa": "Stația REMS - Curiosity"
+            },
+            {
+                "nume": "Muntele Olympus",
+                "misiune": "(Doar orbitere / Altitudine ~21 km)",
+                "analogie": "Hawaii - Vulcani / Cel mai înalt Vârf din sistem",
+                "lungime": 226.2, "decalaj": -10, "culoare": "#ff4d4d",
+                "tMin": -108, "tMax": -45, "sursa": "Estimare altitudine înaltă"
+            },
+            {
+                "nume": "Craterul Gusev",
+                "misiune": "(Roverul Spirit 2004–2010)",
+                "analogie": "Baza Spirit / Lac secat antic",
+                "lungime": 175.4, "decalaj": 11, "culoare": "#cc66ff",
+                "tMin": -89, "tMax": -12, "sursa": "Model termic Gusev"
+            },
+            {
+                "nume": "Planum Boreum",
+                "misiune": "(Calota Polară Nordică / Lander Phoenix în apropiere)",
+                "analogie": "Calota Polară Nordică / Groenlanda Marțiană",
+                "lungime": 0.0, "decalaj": 0, "culoare": "#a64dff",
+                "tMin": -122, "tMax": -65, "sursa": "Model polar nordic"
+            },
+            {
+                "nume": "Noctis Labyrinthus",
+                "misiune": "(Doar orbitere / Canioane vulcanice)",
+                "analogie": "Labirintul Nopții / Marele Canion ramificat",
+                "lungime": 260.0, "decalaj": -6, "culoare": "#ff3399",
+                "tMin": -96, "tMax": -25, "sursa": "Estimare de pe orbită"
+            },
+            {
+                "nume": "Cydonia Mensae",
+                "misiune": "(Doar orbitere / Zona fotografiată de Viking 1)",
+                "analogie": "Zona 'Fața de pe Marte' / Podișuri erodate",
+                "lungime": 350.2, "decalaj": 2, "culoare": "#ffcc00",
+                "tMin": -88, "tMax": -24, "sursa": "Estimare de pe orbită"
+            }
+        ];
+
+        function formatTime(h, m, s) {
+            return String(h).padStart(2, '0') + ":" + String(m).padStart(2, '0') + ":" + String(s).padStart(2, '0');
+        }
+
+        // Calculează o temperatură realistă în funcție de ora solară locală (minim ~04:00, maxim ~14:30)
+        function calculeazaTemperatura(oraLocalaZecimala, tMin, tMax) {
+            // Faza termică: maximul pe Marte este în jurul orei 14:30, minimul înainte de răsărit (~04:00)
+            const unghi = ((oraLocalaZecimala - 14.5) / 24.0) * 2 * Math.PI;
+            const factor = (Math.cos(unghi) + 1) / 2; // între 0 (noapte) și 1 (după-amiază)
+            // Solul marțian se răcește repede după apus, deci ridicăm ușor curba la puterea 1.35
+            const tempCurenta = tMin + (tMax - tMin) * Math.pow(factor, 1.35);
+            return Math.round(tempCurenta);
+        }
+
+        function actualizeaza() {
+            const acum = new Date();
+            const millis = acum.getTime();
+            const jd = (millis / 86400000.0) + 2440587.5;
+            
+            const msd_global = (jd - 2405522.0028779) / 1.02749125170 + 44796.0;
+            const my_curent = Math.floor((jd - 2415102.5) / 686.98) + 1;
+            
+            document.getElementById("my-title").innerText = "ANUL MARȚIAN CURENT: MY " + my_curent;
+            
+            const container = document.getElementById("panou-ceasuri");
+            container.innerHTML = ""; 
+
+            const utc_millis = millis + (acum.getTimezoneOffset() * 60000);
+
+            LOCATII.forEach(loc => {
+                const msd_local = msd_global + (loc.lungime / 360.0);
+                const mtc_hours_total = (msd_local % 1) * 24;
+                
+                const h_m = Math.floor(mtc_hours_total);
+                const m_m = Math.floor((mtc_hours_total * 60) % 60);
+                const s_m = Math.floor((mtc_hours_total * 3600) % 60);
+                
+                const timp_terra = new Date(utc_millis + (loc.decalaj * 3600000));
+                const h_t = timp_terra.getHours();
+                const m_t = timp_terra.getMinutes();
+                const s_t = timp_terra.getSeconds();
+
+                const tempCurenta = calculeazaTemperatura(mtc_hours_total, loc.tMin, loc.tMax);
+                const momentZi = (h_m >= 6 && h_m < 18) ? "Zi" : "Noapte";
+
+                const div = document.createElement("div");
+                div.className = "locatie";
+                div.style.setProperty('--border-color', loc.culoare);
+                div.innerHTML = `
+                    <div class="nume-marte" style="color: ${loc.culoare}">
+                        ${loc.nume} <span class="misiune-info">${loc.misiune}</span>
+                    </div>
+                    <div class="analogie-terra">Corespondență Pământ: ${loc.analogie}</div>
+                    <div class="timp-box">
+                        <div class="timp-marte">Ora Marte: <span style="color: ${loc.culoare}">${formatTime(h_m, m_m, s_m)}</span></div>
+                        <div class="timp-terra">Ora Terra: ${formatTime(h_t, m_t, s_t)}</div>
+                    </div>
+                    <div class="meteo-box">
+                        Temp. estimată (${momentZi}): <span class="temp-val">${tempCurenta}°C</span> 
+                        <span class="temp-sursa">(interval ${loc.tMin}°C … ${loc.tMax}°C • ${loc.sursa})</span>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        setInterval(actualizeaza, 1000);
+        actualizeaza();
+    </script>
+</body>
+</html>
